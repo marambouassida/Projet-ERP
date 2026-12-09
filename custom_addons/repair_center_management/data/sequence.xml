@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_repair_ticket" model="ir.sequence">
+            <field name="name">Ticket de réparation</field>
+            <field name="code">repair.ticket</field>
+            <field name="prefix">REP/%(year)s/</field>
+            <field name="padding">4</field>
+        </record>
+    </data>
+</odoo>
