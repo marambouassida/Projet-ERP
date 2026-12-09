@@ -1,0 +1,508 @@
+{
+  "name": "FixFlow - Smart Technician & Spare Parts Allocation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a6139272-f1d6-4a6c-bb7c-07006f0f7af0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fixflow-smart-allocation",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "152761b9-2ae4-4478-a7e8-44c0893bad6d",
+      "name": "Webhook",
+      "webhookId": "bd08c387-cfec-4e1f-98b0-76482aac63b1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12e676d9-d226-4673-97ed-cd0cbdaf8448",
+              "name": "technicians",
+              "value": "[   {     \"id\": 1,     \"name\": \"Ahmed\",     \"skills\": [\"Hardware\", \"Laptop\"],     \"available\": true,     \"workload\": 2   },   {     \"id\": 2,     \"name\": \"Sami\",     \"skills\": [\"Software\", \"Laptop\"],     \"available\": true,     \"workload\": 1   },   {     \"id\": 3,     \"name\": \"Ali\",     \"skills\": [\"Hardware\"],     \"available\": false,     \"workload\": 4   } ]",
+              "type": "array"
+            },
+            {
+              "id": "4e6a2010-2533-4a2f-9e08-f1e1373de3bd",
+              "name": "spare_parts",
+              "value": "[   {     \"name\": \"Battery\",     \"quantity\": 5 },   {     \"name\": \"Screen\",     \"quantity\": 2   },   {     \"name\": \"Keyboard\",     \"quantity\": 0   } ]",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b4450b79-a3e2-43ff-a297-7e102bcc8ffc",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Get repair information\nconst repair = data.body;\n\n// Get technicians and spare parts\nconst technicians = data.technicians;\nconst spareParts = data.spare_parts;\n\n// Check required spare part\nconst part = spareParts.find(\n  p => p.name.toLowerCase() === repair.required_part.toLowerCase()\n);\n\nconst partAvailable = part && part.quantity > 0;\n\n// Find suitable technicians\nconst candidates = technicians\n  .filter(t =>\n    t.available &&\n    t.skills.includes(repair.required_skill)\n  )\n  .sort((a, b) => a.workload - b.workload);\n\n// Select best technician\nconst bestTechnician = candidates.length > 0\n  ? candidates[0]\n  : null;\n\n// Return result\nreturn [{\n  json: {\n    repair_id: repair.repair_id,\n    device: repair.device,\n    problem: repair.problem,\n    required_skill: repair.required_skill,\n    required_part: repair.required_part,\n    part_available: !!partAvailable,\n    part_quantity: part ? part.quantity : 0,\n    selected_technician: bestTechnician,\n    allocation_status: bestTechnician && partAvailable\n      ? \"Ready for manager approval\"\n      : \"Manual intervention required\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "2f28983e-1b27-4148-be4a-f87315a505ac",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "eca126fd-944a-40e8-8596-6a3889b9c1c3",
+              "leftValue": "={{ $json.part_available }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9a2de791-18ba-4034-b4fe-6cddc39f2275",
+              "leftValue": "={{ $json.selected_technician !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f304f5de-7e18-4492-aee1-c48de72a9613",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fromEmail": "maryembouraoui10@gmail.com",
+        "toEmail": "maryembouraoui10@gmail.com",
+        "subject": "FixFlow - Repair Allocation Approval",
+        "html": "=<h2>FixFlow - Repair Allocation</h2>\n\n<p>A new repair is ready for manager approval.</p>\n\n<p><b>Repair ID:</b> {{$json.repair_id}}</p>\n<p><b>Device:</b> {{$json.device}}</p>\n<p><b>Problem:</b> {{$json.problem}}</p>\n<p><b>Selected Technician:</b> {{$json.selected_technician.name}}</p>\n<p><b>Required Part:</b> {{$json.required_part}}</p>\n<p><b>Available Quantity:</b> {{$json.part_quantity}}</p>\n\n<p>Please review and approve this allocation.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "64c9e4ac-a3c4-4920-890f-573b4edb9e3e",
+      "name": "Send an Email",
+      "webhookId": "2ae23197-4431-4e3a-bb51-b281e56762c2",
+      "credentials": {
+        "smtp": {
+          "id": "GtbkhJ0ZNHknfZVZ",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>FixFlow - Manager Approval</title>\n  <style>\n    * {\n      box-sizing: border-box;\n    }\n\n    body {\n      font-family: Arial, sans-serif;\n      background: #f1f4f9;\n      display: flex;\n      justify-content: center;\n      align-items: center;\n      min-height: 100vh;\n      margin: 0;\n      padding: 20px;\n    }\n\n    .card {\n      background: white;\n      width: 100%;\n      max-width: 500px;\n      padding: 40px;\n      border-radius: 18px;\n      text-align: center;\n      box-shadow: 0 5px 25px rgba(0,0,0,0.08);\n    }\n\n    h1 {\n      color: #263b70;\n      font-size: 32px;\n    }\n\n    h2 {\n      color: #333;\n    }\n\n    p {\n      color: #666;\n      line-height: 1.6;\n    }\n\n    .info {\n      background: #f4f6fb;\n      padding: 15px;\n      border-radius: 10px;\n      margin: 25px 0;\n      text-align: left;\n    }\n\n    button {\n      padding: 14px 25px;\n      border: none;\n      border-radius: 9px;\n      color: white;\n      cursor: pointer;\n      font-size: 16px;\n      margin: 8px;\n      min-width: 120px;\n    }\n\n    .approve {\n      background: #28a745;\n    }\n\n    .reject {\n      background: #dc3545;\n    }\n\n    button:hover {\n      opacity: 0.85;\n    }\n\n    #result {\n      margin-top: 20px;\n      font-weight: bold;\n    }\n  </style>\n</head>\n\n<body>\n  <div class=\"card\">\n    <h1>FixFlow</h1>\n    <h2>Manager Approval</h2>\n\n    <p>A new repair is waiting for your decision.</p>\n\n    <div class=\"info\">\n      <p><strong>Repair ID:</strong> 1</p>\n      <p><strong>Device:</strong> Laptop HP</p>\n      <p><strong>Problem:</strong> Laptop ne s'allume pas</p>\n      <p><strong>Technician:</strong> Ahmed</p>\n      <p><strong>Required Part:</strong> Battery</p>\n      <p><strong>Available Quantity:</strong> 5</p>\n    </div>\n\n    <button class=\"approve\" onclick=\"sendDecision('approve')\">\n      Approve\n    </button>\n\n    <button class=\"reject\" onclick=\"sendDecision('reject')\">\n      Reject\n    </button>\n\n    <p id=\"result\"></p>\n  </div>\n\n  <script>\n    function sendDecision(decision) {\n      const url =\n        'https://maryembouraoui.app.n8n.cloud/webhook-test/fixflow-manager-decision'\n        + '?decision=' + decision\n        + '&repair_id=1';\n\n      document.getElementById('result').innerText =\n        'Sending your decision...';\n\n      fetch(url)\n        .then(response => {\n          if (!response.ok) {\n            throw new Error('Request failed');\n          }\n          return response.text();\n        })\n        .then(data => {\n          document.getElementById('result').innerText =\n            'Your decision was sent successfully: ' +\n            decision.toUpperCase();\n        })\n        .catch(error => {\n          document.getElementById('result').innerText =\n            'Error sending decision. Please try again.';\n        });\n    }\n  </script>\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        784,
+        208
+      ],
+      "id": "df7029f8-f14a-473f-8958-5efa4e8f5043",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "path": "fixflow-manager-decision",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        384
+      ],
+      "id": "784ac076-071c-4c01-a4b8-70b077b47511",
+      "name": "Webhook2",
+      "webhookId": "5f91790b-8d8d-4aa2-ab76-a66fa33a5458"
+    },
+    {
+      "parameters": {
+        "path": "fixflow-manager-approval",
+        "responseMode": "responseNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        208
+      ],
+      "id": "14db2598-00fb-4bd4-962e-07525df934ee",
+      "name": "Webhook1",
+      "webhookId": "58daea2f-982a-4548-8c51-1cf956e72c82"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "83a3a29c-2189-4aee-92be-b8123b21f92b",
+              "name": "decision",
+              "value": "={{$json.query.decision}}",
+              "type": "string"
+            },
+            {
+              "id": "2e52e986-d201-4918-86c9-fe2cd64d5401",
+              "name": "repair_id",
+              "value": "={{$json.query.repair_id}}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        384
+      ],
+      "id": "d9c74e45-24ee-41c5-8abc-69480a07ce46",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ad1e8a34-d18d-4676-bad1-96742bce4176",
+              "leftValue": "={{$json.decision}}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1008,
+        384
+      ],
+      "id": "dbc2407f-be00-4a3a-a4b2-db9185087386",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7476004c-093d-4858-b5e0-d38fc273a2d7",
+              "name": "status",
+              "value": "Approved",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1232,
+        288
+      ],
+      "id": "3d33558a-0e7e-497f-ae0a-86a2d6b6267b",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7856e398-2f10-4bfe-9962-fb3e8a54ad21",
+              "name": "status",
+              "value": "Rejected",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1232,
+        480
+      ],
+      "id": "5315e7c8-ce4f-4ad9-935d-b2db008488f2",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Manager approved the repair successfully!",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1376,
+        288
+      ],
+      "id": "d86865f3-f33f-4259-8149-814268074051",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Manager rejected the repair.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1456,
+        480
+      ],
+      "id": "3441abb5-335c-4a0f-9926-49134831417b",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "fromEmail": "maryembouraoui10@gmail.com",
+        "toEmail": "maryembouraoui10@gmail.com",
+        "subject": "FixFlow - Allocation Failed",
+        "emailFormat": "text",
+        "text": "Hello Manager,\n\nThe repair allocation could not be completed.\n\nRepair ID: 1\nDevice: Laptop HP\nProblem: Laptop ne s'allume pas\n\nReason:\nNo suitable available technician or required spare part.\n\nPlease check technician availability and spare parts stock.\n\nBest regards,\nFixFlow System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "ead06bec-c9d5-44d5-b76f-6b76ed62ee92",
+      "name": "Send an Email1",
+      "webhookId": "7af9efc9-26d6-4368-a0e9-3be8c0bf1f3a",
+      "credentials": {
+        "smtp": {
+          "id": "GtbkhJ0ZNHknfZVZ",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send an Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "adc00f18-36a0-4b2e-ac8a-f939585181df",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "70a86a4a8bda99f12710f28108531304b5512171b3ea14fb51c0c25d726df6b5"
+  },
+  "nodeGroups": [],
+  "id": "8LJffFvFP0144cAf",
+  "tags": []
+}
