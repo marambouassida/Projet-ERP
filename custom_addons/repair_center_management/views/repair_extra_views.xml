@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="repair_ticket_view_kanban" model="ir.ui.view">
+        <field name="name">repair.ticket.kanban</field>
+        <field name="model">repair.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <field name="partner_id"/>
+                        <field name="device_id"/>
+                        <footer>
+                            <field name="priority" widget="priority"/>
+                            <field name="technician_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="repair_ticket_view_calendar" model="ir.ui.view">
+        <field name="name">repair.ticket.calendar</field>
+        <field name="model">repair.ticket</field>
+        <field name="arch" type="xml">
+            <calendar string="Délais d'intervention" date_start="deadline_date"
+                      color="technician_id" mode="month" quick_create="0">
+                <field name="name"/>
+                <field name="partner_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="repair_ticket_view_search" model="ir.ui.view">
+        <field name="name">repair.ticket.search</field>
+        <field name="model">repair.ticket</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/><field name="partner_id"/>
+                <field name="device_id"/><field name="technician_id"/>
+                <filter name="my" string="Mes tickets" domain="[('technician_id', '=', uid)]"/>
+                <filter name="urgent" string="Urgents" domain="[('priority', '=', '2')]"/>
+                <group>
+                    <filter name="by_state" string="Statut" context="{'group_by': 'state'}"/>
+                    <filter name="by_tech" string="Technicien" context="{'group_by': 'technician_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Compétences du technicien sur la fiche utilisateur -->
+    <record id="res_users_view_form_repair" model="ir.ui.view">
+        <field name="name">res.users.form.repair</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Réparation">
+                    <group>
+                        <field name="is_repair_technician"/>
+                        <field name="repair_skill_ids" widget="many2many_tags"/>
+                        <field name="repair_open_count"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+        <record id="repair_skill_action" model="ir.actions.act_window">
+        <field name="name">Compétences</field>
+        <field name="res_model">repair.skill</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="repair_warranty_action" model="ir.actions.act_window">
+        <field name="name">Garanties</field>
+        <field name="res_model">repair.warranty</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_repair_warranties" name="Garanties" parent="menu_repair_root"
+              action="repair_warranty_action" sequence="30"/>
+    <menuitem id="menu_repair_config" name="Configuration" parent="menu_repair_root" sequence="90"
+              groups="repair_center_management.group_repair_manager"/>
+    <menuitem id="menu_repair_skills" name="Compétences" parent="menu_repair_config"
+              action="repair_skill_action"/>
+</odoo>

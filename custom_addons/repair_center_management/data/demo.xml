@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="demo_skill_screen" model="repair.skill"><field name="name">Écran</field></record>
+    <record id="demo_skill_power" model="repair.skill"><field name="name">Alimentation</field></record>
+    <record id="demo_skill_soft" model="repair.skill"><field name="name">Logiciel</field></record>
+
+    <record id="demo_partner" model="res.partner">
+        <field name="name">Client Démo</field>
+        <field name="email">client.demo@example.com</field>
+    </record>
+    <record id="demo_device" model="repair.device">
+        <field name="partner_id" ref="demo_partner"/>
+        <field name="device_type">laptop</field>
+        <field name="brand">HP</field>
+        <field name="model">Pavilion 15</field>
+        <field name="serial_number">DEMO-0001</field>
+    </record>
+    <record id="demo_ticket" model="repair.ticket">
+        <field name="partner_id" ref="demo_partner"/>
+        <field name="device_id" ref="demo_device"/>
+        <field name="description">L'écran reste noir au démarrage, le ventilateur tourne.</field>
+    </record>
+</odoo>

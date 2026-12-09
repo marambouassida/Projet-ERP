@@ -1,0 +1,20 @@
+{
+    'name': 'Repair Center Management',
+    'version': '19.0.1.0.0',
+    'summary': 'Gestion des appareils, tickets de réparation, diagnostics et techniciens',
+    'category': 'Services',
+    'author': 'Équipe FixIt - ISG Sousse',
+    'license': 'LGPL-3',
+    'depends': ['base', 'mail', 'contacts', 'product', 'stock', 'sale_management'],
+    'data': [
+        'security/security.xml',
+        'security/ir.model.access.csv',
+        'data/sequence.xml',
+        'data/product.xml',
+        'views/repair_views.xml',
+        'views/repair_extra_views.xml',
+],
+'demo': ['data/demo.xml'],
+    'installable': True,
+    'application': True,
+}

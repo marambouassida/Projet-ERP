@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="product_labor" model="product.product">
+            <field name="name">Main-d'œuvre réparation</field>
+            <field name="type">service</field>
+            <field name="list_price">30.0</field>
+        </record>
+    </data>
+</odoo>
