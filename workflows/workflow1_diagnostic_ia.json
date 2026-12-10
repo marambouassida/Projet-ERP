@@ -130,6 +130,31 @@
           "name": "Header Auth account"
         }
       }
+    },
+    {
+      "parameters": {
+        "fromEmail": "rayenbouzid155@gmail.com",
+        "toEmail": "rayenbouzid155@gmail.com",
+        "subject": "Votre appareil a été pris en charge",
+        "emailFormat": "text",
+        "text": "=Bonjour,\n\nVotre appareil a été pris en charge par notre centre de réparation.\nDiagnostic préliminaire : {{ $('Code in JavaScript').first().json.ai_diagnosis }}\n\nUn technicien validera ce diagnostic avant toute intervention.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "8bdf88ed-4c06-497d-9bb8-95e577c85442",
+      "name": "Send an Email",
+      "webhookId": "d0ad7b2e-5268-4ed0-9d70-01c1b6d5cb3a",
+      "credentials": {
+        "smtp": {
+          "id": "c93Lk9A60gQplDI5",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -188,6 +213,17 @@
           }
         ]
       ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -195,7 +231,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "48673842-a848-4261-95f7-8e678c35b381",
+  "versionId": "8cfaa9ab-89ce-4018-a148-c93f80d33da7",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "374b7c76a9e19490ccc10a1c531e71c2aa0850a9561b82722e536afde133ab95"
