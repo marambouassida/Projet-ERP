@@ -143,12 +143,70 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1248,
+        1344,
         0
       ],
       "id": "8bdf88ed-4c06-497d-9bb8-95e577c85442",
       "name": "Send an Email",
       "webhookId": "d0ad7b2e-5268-4ed0-9d70-01c1b6d5cb3a",
+      "credentials": {
+        "smtp": {
+          "id": "c93Lk9A60gQplDI5",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f9ad3163-28ed-4ac5-82f4-80c18f453ea1",
+              "leftValue": "={{ $('Code in JavaScript').first().json.ai_status }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1152,
+        160
+      ],
+      "id": "abd62605-16a1-4aec-a040-44726035f435",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fromEmail": "rayenbouzid155@gmail.com",
+        "toEmail": "rayenbouzid155@gmail.com",
+        "subject": "Alerte : analyse IA échouée",
+        "emailFormat": "=text",
+        "text": "=L'analyse IA a échoué pour le ticket {{ $('Code in JavaScript').first().json.ticket_id }}. Une vérification manuelle est nécessaire.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1376,
+        256
+      ],
+      "id": "47e9c666-e07f-4821-b6e5-ade3428bb6b2",
+      "name": "Send an Email1",
+      "webhookId": "79726f33-c97d-4225-ad45-9d4d16f8f13b",
       "credentials": {
         "smtp": {
           "id": "c93Lk9A60gQplDI5",
@@ -218,7 +276,25 @@
       "main": [
         [
           {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
             "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send an Email1",
             "type": "main",
             "index": 0
           }
@@ -231,7 +307,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "8cfaa9ab-89ce-4018-a148-c93f80d33da7",
+  "versionId": "b8b680f9-c890-4884-a16d-e420caff5193",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "374b7c76a9e19490ccc10a1c531e71c2aa0850a9561b82722e536afde133ab95"
