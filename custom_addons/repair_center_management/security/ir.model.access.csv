@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_device_tech,device tech,model_repair_device,group_repair_technician,1,1,1,0
+access_device_mgr,device mgr,model_repair_device,group_repair_manager,1,1,1,1
+access_ticket_tech,ticket tech,model_repair_ticket,group_repair_technician,1,1,1,0
+access_ticket_mgr,ticket mgr,model_repair_ticket,group_repair_manager,1,1,1,1
+access_diag_tech,diagnosis tech,model_repair_diagnosis,group_repair_technician,1,1,1,0
+access_diag_mgr,diagnosis mgr,model_repair_diagnosis,group_repair_manager,1,1,1,1
+access_part_tech,part tech,model_repair_part_line,group_repair_technician,1,1,1,1
+access_part_mgr,part mgr,model_repair_part_line,group_repair_manager,1,1,1,1
+access_warranty_tech,warranty tech,model_repair_warranty,group_repair_technician,1,0,0,0
+access_warranty_mgr,warranty mgr,model_repair_warranty,group_repair_manager,1,1,1,1
+access_skill_tech,skill tech,model_repair_skill,group_repair_technician,1,0,0,0
+access_skill_mgr,skill mgr,model_repair_skill,group_repair_manager,1,1,1,1
+access_skill_user,skill user,model_repair_skill,base.group_user,1,0,0,0

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- TICKET : liste -->
+    <record id="repair_ticket_view_list" model="ir.ui.view">
+        <field name="name">repair.ticket.list</field>
+        <field name="model">repair.ticket</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="device_id"/>
+                <field name="ai_category"/>
+                <field name="technician_id"/>
+                <field name="priority"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- TICKET : formulaire -->
+    <record id="repair_ticket_view_form" model="ir.ui.view">
+        <field name="name">repair.ticket.form</field>
+        <field name="model">repair.ticket</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start_diagnosis" string="Démarrer le diagnostic"
+                            type="object" class="btn-primary" invisible="state != 'new'"/>
+                    <button name="action_validate_diagnosis" string="Valider le diagnostic"
+                            type="object" class="btn-primary"
+                            invisible="state != 'diagnosis' or diagnosis_validated"/>
+                    <button name="action_start_repair" string="Démarrer la réparation"
+                            type="object" invisible="state not in ('diagnosis', 'waiting_validation', 'waiting_parts')"/>
+                    <button name="action_done" string="Terminer" type="object"
+                            invisible="state != 'repair'"/>
+                    <button name="action_deliver" string="Livrer" type="object"
+                            invisible="state != 'done'"/>
+                    <button name="action_create_quote" string="Créer le devis" type="object"
+                            invisible="sale_order_id or state == 'new'"/>
+                    <button name="action_accept_proposal" string="Affecter le technicien proposé" type="object"
+                            invisible="not proposed_technician_id or technician_id"
+                            groups="repair_center_management.group_repair_manager"/>
+                    <button name="action_waiting_parts" string="Attente de pièces" type="object"
+                            invisible="state != 'repair'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="device_id"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="deadline_date"/>
+                            <field name="technician_id"/>
+                        </group>
+                        <group>
+                            <field name="photo" widget="image"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Panne">
+                            <field name="description"/>
+                        </page>
+                        <page string="Analyse IA">
+                            <group>
+                                <field name="ai_status"/>
+                                <field name="ai_category"/>
+                                <field name="ai_diagnosis"/>
+                                <field name="ai_suggested_parts"/>
+                                <field name="proposed_technician_id"/> 
+                                <field name="proposal_score"/>
+                            </group>
+                        </page>
+                        <page string="Diagnostic technicien">
+                            <group>
+                                <field name="diagnosis_validated"/>
+                                <field name="final_diagnosis"/>
+                            </group>
+                        </page>
+                        <page string="Diagnostics">
+    <field name="diagnosis_ids">
+        <list editable="bottom">
+            <field name="date"/><field name="technician_id"/>
+            <field name="findings"/><field name="solution"/><field name="estimated_hours"/>
+        </list>
+    </field>
+</page>
+<page string="Pièces et devis">
+    <field name="part_line_ids">
+        <list editable="bottom">
+            <field name="product_id"/><field name="quantity"/>
+            <field name="price_unit"/><field name="subtotal" sum="Total"/>
+        </list>
+    </field>
+    <group>
+        <field name="labor_hours"/><field name="labor_rate"/>
+        <field name="amount_total"/><field name="sale_order_id"/>
+    </group>
+</page>
+<page string="Garantie">
+    <field name="warranty_ids">
+        <list>
+            <field name="start_date"/><field name="duration_months"/>
+            <field name="end_date"/><field name="is_active"/>
+        </list>
+    </field>
+</page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- APPAREIL -->
+    <record id="repair_device_view_list" model="ir.ui.view">
+        <field name="name">repair.device.list</field>
+        <field name="model">repair.device</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="device_type"/>
+                <field name="ticket_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="repair_device_view_form" model="ir.ui.view">
+        <field name="name">repair.device.form</field>
+        <field name="model">repair.device</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="device_type"/>
+                            <field name="brand"/>
+                            <field name="model"/>
+                            <field name="serial_number"/>
+                        </group>
+                    </group>
+                    <field name="ticket_ids"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ACTIONS -->
+    <record id="repair_ticket_action" model="ir.actions.act_window">
+        <field name="name">Tickets de réparation</field>
+        <field name="res_model">repair.ticket</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="repair_device_action" model="ir.actions.act_window">
+        <field name="name">Appareils</field>
+        <field name="res_model">repair.device</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- MENUS -->
+    <menuitem id="menu_repair_root" name="Centre de réparation" sequence="10"/>
+    <menuitem id="menu_repair_tickets" name="Tickets" parent="menu_repair_root"
+              action="repair_ticket_action" sequence="10"/>
+    <menuitem id="menu_repair_devices" name="Appareils" parent="menu_repair_root"
+              action="repair_device_action" sequence="20"/>
+</odoo>
