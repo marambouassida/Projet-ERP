@@ -1,0 +1,318 @@
+{
+  "name": "FixIt - Diagnostic IA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fixit-diagnostic",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ef85cd8e-fc51-4127-916c-396e35149058",
+      "name": "Webhook",
+      "webhookId": "45afa723-abed-4960-8b28-59209bc55000"
+    },
+    {
+      "parameters": {
+        "url": "=http://odoo:8069/repair/api/ticket/{{ $json.body.ticket_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "45a0276b-b778-4596-ac91-eaa935c686af",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DTIzvYkfyMAJUL67",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un assistant de diagnostic pour un centre de réparation informatique et électronique.\n\nAppareil : {{ $json.device_type }}\nDescription de la panne : {{ $json.description }}\n\nRéponds UNIQUEMENT avec un JSON valide, sans texte autour, de cette forme :\n{\"category\": \"...\", \"diagnosis\": \"...\", \"suggested_parts\": [\"...\"]}\n\nCatégories possibles : screen, battery, power, software, other.\nLe diagnostic est préliminaire, il sera validé par un technicien.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fb8eda3f-82cb-4320-944d-bf03e1a79a3b",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        208
+      ],
+      "id": "fa1ca0a5-aaa1-4d58-a71f-8f1ba9260a75",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KQGLYwkzTQncpOBf",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.text || '';\nconst clean = raw.replace(/```json|```/g, '').trim();\nconst allowed = ['screen', 'battery', 'power', 'software', 'other'];\n\nlet out;\ntry {\n  const r = JSON.parse(clean);\n  out = {\n    ai_category: allowed.includes(r.category) ? r.category : 'other',\n    ai_diagnosis: r.diagnosis || '',\n    ai_suggested_parts: Array.isArray(r.suggested_parts) ? r.suggested_parts.join(', ') : (r.suggested_parts || ''),\n    ai_status: 'done'\n  };\n} catch (e) {\n  out = { ai_category: 'other', ai_diagnosis: '', ai_suggested_parts: '', ai_status: 'failed' };\n}\n\nout.ticket_id = $('Webhook').first().json.body.ticket_id;\nreturn [{ json: out }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "840585c1-029b-4f3d-a451-939d730723c7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://odoo:8069/repair/api/ticket/{{ $json.ticket_id }}/ai_result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=ai_category",
+              "value": "={{ $json.ai_category }}"
+            },
+            {
+              "name": "=ai_diagnosis",
+              "value": "={{ $json.ai_diagnosis }}"
+            },
+            {
+              "name": "=ai_suggested_parts",
+              "value": "={{ $json.ai_suggested_parts }}"
+            },
+            {
+              "name": "=ai_status",
+              "value": "={{ $json.ai_status }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "ffda8cd5-ec3c-4da1-81db-0130c77adb1a",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DTIzvYkfyMAJUL67",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "rayenbouzid155@gmail.com",
+        "toEmail": "rayenbouzid155@gmail.com",
+        "subject": "Votre appareil a été pris en charge",
+        "emailFormat": "text",
+        "text": "=Bonjour,\n\nVotre appareil a été pris en charge par notre centre de réparation.\nDiagnostic préliminaire : {{ $('Code in JavaScript').first().json.ai_diagnosis }}\n\nUn technicien validera ce diagnostic avant toute intervention.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "8bdf88ed-4c06-497d-9bb8-95e577c85442",
+      "name": "Send an Email",
+      "webhookId": "d0ad7b2e-5268-4ed0-9d70-01c1b6d5cb3a",
+      "credentials": {
+        "smtp": {
+          "id": "c93Lk9A60gQplDI5",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f9ad3163-28ed-4ac5-82f4-80c18f453ea1",
+              "leftValue": "={{ $('Code in JavaScript').first().json.ai_status }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1152,
+        160
+      ],
+      "id": "abd62605-16a1-4aec-a040-44726035f435",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fromEmail": "rayenbouzid155@gmail.com",
+        "toEmail": "rayenbouzid155@gmail.com",
+        "subject": "Alerte : analyse IA échouée",
+        "emailFormat": "=text",
+        "text": "=L'analyse IA a échoué pour le ticket {{ $('Code in JavaScript').first().json.ticket_id }}. Une vérification manuelle est nécessaire.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1376,
+        256
+      ],
+      "id": "47e9c666-e07f-4821-b6e5-ade3428bb6b2",
+      "name": "Send an Email1",
+      "webhookId": "79726f33-c97d-4225-ad45-9d4d16f8f13b",
+      "credentials": {
+        "smtp": {
+          "id": "c93Lk9A60gQplDI5",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send an Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b8b680f9-c890-4884-a16d-e420caff5193",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "374b7c76a9e19490ccc10a1c531e71c2aa0850a9561b82722e536afde133ab95"
+  },
+  "nodeGroups": [],
+  "id": "yv5ZnBixezwk2AA6",
+  "tags": []
+}
